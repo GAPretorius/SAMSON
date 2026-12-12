@@ -32,7 +32,8 @@ bool PolylineClipper::clip(const Vertices& polyLine, const sml::Line& line, std:
 	// Cut the polyline in pieces
 	for (size_t i = 1; i < polyLine.size(); i++) {
 		line.computeIntersection(polyLine[i], dir, result);
-		if (inside != result[1] < 0) {
+		const bool nextInside = result[1] < 0;
+		if (inside != nextInside) {
 			// Compute intersection
 			sml::Vector2d dir = (polyLine[i] - newPolyLines.back().back());
 			dir.normalise();
@@ -51,12 +52,12 @@ bool PolylineClipper::clip(const Vertices& polyLine, const sml::Line& line, std:
 				if (inside) numInside++;
 
 				// Create new part
-				inside = !inside;		// Flip to otherside
 				newPolyLines.push_back(Vertices({ intersection + dir * 1e-8 }));
 			}
 		}
 
-		// Add vertex
+		// Track the side of each vertex even when the crossing is beyond a segment endpoint.
+		inside = nextInside;
 		newPolyLines.back().push_back(polyLine[i]);
 	}
 

@@ -1146,6 +1146,41 @@ TEST(sml_test, polylineclipper)
 
 
 
+TEST(sml_test, polylineclipper_ignores_crossings_beyond_end)
+{
+	const sml::Line line({ 0.0, 0.0 }, { 10.0, 0.0 });
+	// The triangle lies beyond x = 10. Only the extension of its second edge reaches x = 8 at y = 0.
+	const std::vector<sml::Vector2d> polyline = {
+		{ 11.0, -1.0 }, { 11.0, 1.0 }, { 14.0, 2.0 }, { 11.0, -1.0 }
+	};
+	sml::PolylineClipper clipper;
+	std::vector<std::vector<sml::Vector2d>> parts;
+
+	EXPECT_FALSE(clipper.clip(polyline, line, parts));
+	ASSERT_EQ(parts.size(), 1u);
+	EXPECT_EQ(parts.front(), polyline);
+}
+
+
+
+TEST(sml_test, polylineclipper_keeps_crossing_after_passing_before_start)
+{
+	const sml::Line line({ 0.0, 0.0 }, { 10.0, 0.0 });
+	// The first edge crosses at x = -2. The next crosses the segment at x = 2.
+	const std::vector<sml::Vector2d> polyline = {
+		{ -2.0, -1.0 }, { -2.0, 1.0 }, { 6.0, -1.0 }
+	};
+	sml::PolylineClipper clipper;
+	std::vector<std::vector<sml::Vector2d>> parts;
+
+	ASSERT_TRUE(clipper.clip(polyline, line, parts));
+	ASSERT_EQ(parts.size(), 2u);
+	EXPECT_NEAR(parts.front().back()[0], 2.0, accuracy);
+	EXPECT_NEAR(parts.back().front()[0], 2.0, accuracy);
+}
+
+
+
 int main(int argc, char** argv) {
 	::testing::InitGoogleTest(&argc, argv);
 	::testing::GTEST_FLAG(print_time) = true;
