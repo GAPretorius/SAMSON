@@ -265,26 +265,25 @@ void LinkObject::computeCollisions(const sim::ShipObjectMeeting& meeting, double
 	const double mu = shipLinkData_i.getMu();
 	const double sigma = shipLinkData_i.getSigma();
 
-	// Aggregate results for each sublink
-	// TODO multiplication with q and perhaps with causation factor can be moved up in the for-loop hierarchy
+	// SubLinkObject::computeCollisionsDrift already accumulates the probability-
+	// weighted contributions of all sublinks. Apply the passage rate just once.
 	driftCollisions = 0.0;
+	const auto& meetingDrift_i = m_meetingsDrift[meeting.i];
+	for (size_t localObjectIndex = 0; localObjectIndex < meetingDrift_i.globalObjectIndex.size(); localObjectIndex++) {
+		if (meetingDrift_i.globalObjectIndex[localObjectIndex] == meeting.j) {
+			driftCollisions += q * meetingDrift_i.collisions[localObjectIndex];
+		}
+	}
+
+	// Keep the powered allision calculation separate.
 	ramCollisions = 0.0;
 	for (auto& subLink : m_subLinks) {
 
-		// Probability to be on this sulink
+		// Probability to be on this sublink
 		double leftBoundary = subLink.getOffset() - 0.5 * m_subLinkWidth;
 		double rightBoundary = leftBoundary + m_subLinkWidth;
 		double pSubLink = sml::cdf_normalDistribution(rightBoundary, mu, sigma) - sml::cdf_normalDistribution(leftBoundary, mu, sigma);
 
-		// Compute the drift exposure
-		const auto& meetingDrift_i = m_meetingsDrift[meeting.i];
-		for (size_t localObjectIndex = 0; localObjectIndex < meetingDrift_i.globalObjectIndex.size(); localObjectIndex++) {
-			if (meetingDrift_i.globalObjectIndex[localObjectIndex] == meeting.j) {
-				driftCollisions += pSubLink * q * meetingDrift_i.collisions[localObjectIndex];
-			}
-		}
-
-		// Compute the ram exposure
 		const auto& meetingRam_i = m_meetingsRam[meeting.i];
 		for (size_t localObjectIndex = 0; localObjectIndex < meetingRam_i.globalObjectIndex.size(); localObjectIndex++) {
 			if (meetingRam_i.globalObjectIndex[localObjectIndex] == meeting.j) {

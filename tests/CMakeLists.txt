@@ -16,3 +16,11 @@ target_link_libraries(${TEST_TARGET_NAME} PRIVATE  ${PROJECT_NAME} GTest::gtest 
 
 # Register test with CTest
 add_test(NAME ${TEST_TARGET_NAME} COMMAND ${TEST_TARGET_NAME})
+
+# Exercise the compiled CLI with an isolated copy of the public repair case.
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME link_drift
+        COMMAND ${CMAKE_COMMAND} -E env "SAMSON_CLI=$<TARGET_FILE:SamsonCLI>"
+                "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_link_drift.py")
+endif()

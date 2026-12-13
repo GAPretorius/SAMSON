@@ -180,8 +180,8 @@ double DriftModel::computeMeasureProbability(const sml::AngleBounds& bounds, con
 		// Cache pointers for given current
 		const auto& maxTideData0_iCurrent = m_maxTideData0[iCurrent];
 		const auto& minTideData0_iCurrent = m_minTideData0[iCurrent];
-		const auto& maxTideData1_iCurrent = m_maxTideData0[iCurrent];
-		const auto& minTideData1_iCurrent = m_minTideData0[iCurrent];
+		const auto& maxTideData1_iCurrent = m_maxTideData1[iCurrent];
+		const auto& minTideData1_iCurrent = m_minTideData1[iCurrent];
 		const auto& pDriftAngle0_iCurrent = m_pDriftAngle0[iCurrent];
 		const auto& pDriftAngle1_iCurrent = m_pDriftAngle1[iCurrent];
 		const auto& r_iCurrent = m_r[iCurrent];
