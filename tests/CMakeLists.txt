@@ -16,3 +16,12 @@ target_link_libraries(${TEST_TARGET_NAME} PRIVATE  ${PROJECT_NAME} GTest::gtest 
 
 # Register test with CTest
 add_test(NAME ${TEST_TARGET_NAME} COMMAND ${TEST_TARGET_NAME})
+
+# Run the synthetic CLI cases when a Python interpreter is available.
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME link_object_regressions
+        COMMAND ${CMAKE_COMMAND} -E env "SAMSON_CLI=$<TARGET_FILE:SamsonCLI>"
+                "${Python3_EXECUTABLE}" -B -m unittest discover
+                -s "${CMAKE_CURRENT_SOURCE_DIR}" -p "test_*.py" -v)
+endif()

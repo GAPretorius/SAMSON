@@ -259,39 +259,21 @@ void LinkObject::computeEvents(const sim::ShipObjectMeeting& meeting, double& dr
 
 void LinkObject::computeCollisions(const sim::ShipObjectMeeting& meeting, double& driftCollisions, double& ramCollisions)
 {
-	// Ship specific data
-	const auto& shipLinkData_i = m_link.getShipLinkData(meeting.i);
-	const double q = shipLinkData_i.getShipRate();
-	const double mu = shipLinkData_i.getMu();
-	const double sigma = shipLinkData_i.getSigma();
-
-	// Aggregate results for each sublink
-	// TODO multiplication with q and perhaps with causation factor can be moved up in the for-loop hierarchy
-	driftCollisions = 0.0;
-	ramCollisions = 0.0;
-	for (auto& subLink : m_subLinks) {
-
-		// Probability to be on this sulink
-		double leftBoundary = subLink.getOffset() - 0.5 * m_subLinkWidth;
-		double rightBoundary = leftBoundary + m_subLinkWidth;
-		double pSubLink = sml::cdf_normalDistribution(rightBoundary, mu, sigma) - sml::cdf_normalDistribution(leftBoundary, mu, sigma);
-
-		// Compute the drift exposure
-		const auto& meetingDrift_i = m_meetingsDrift[meeting.i];
-		for (size_t localObjectIndex = 0; localObjectIndex < meetingDrift_i.globalObjectIndex.size(); localObjectIndex++) {
-			if (meetingDrift_i.globalObjectIndex[localObjectIndex] == meeting.j) {
-				driftCollisions += pSubLink * q * meetingDrift_i.collisions[localObjectIndex];
+	// SubLinkObject already weights both types of contact by the probability
+	// of each sublink. Only the annual passage rate remains to be applied.
+	const double q = m_link.getShipLinkData(meeting.i).getShipRate();
+	const auto annualContacts = [q, &meeting](const LinkObjectMeetingData& data) {
+		double total = 0.0;
+		for (size_t i = 0; i < data.globalObjectIndex.size(); ++i) {
+			if (data.globalObjectIndex[i] == meeting.j) {
+				total += q * data.collisions[i];
 			}
 		}
+		return total;
+	};
 
-		// Compute the ram exposure
-		const auto& meetingRam_i = m_meetingsRam[meeting.i];
-		for (size_t localObjectIndex = 0; localObjectIndex < meetingRam_i.globalObjectIndex.size(); localObjectIndex++) {
-			if (meetingRam_i.globalObjectIndex[localObjectIndex] == meeting.j) {
-				ramCollisions += pSubLink * q * meetingRam_i.collisions[localObjectIndex];
-			}
-		}
-	}
+	driftCollisions = annualContacts(m_meetingsDrift[meeting.i]);
+	ramCollisions = annualContacts(m_meetingsRam[meeting.i]);
 }
 
 
